@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useVoice } from "./useVoice.js";
+import { useAudioPlayer } from "./useAudioPlayer.js";
+import DarwinOrb from "./DarwinOrb.jsx";
 
 export default function App() {
   const [sessionId, setSessionId] = useState(null);
@@ -20,6 +22,38 @@ export default function App() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const {
+    playFromBlob,
+    stop: stopPlayback,
+    isPlaying: isSpeaking,
+    level: audioLevel,
+    playbackError,
+  } = useAudioPlayer();
+
+  // Calls the backend to turn text into speech audio, then plays it.
+  const speakReply = useCallback(
+    async (text) => {
+      try {
+        const res = await fetch("/api/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+
+        if (!res.ok) {
+          console.error("Speech generation failed:", await res.text());
+          return; // fail silently for voice -- the text reply is still shown
+        }
+
+        const blob = await res.blob();
+        await playFromBlob(blob);
+      } catch (err) {
+        console.error("Error generating speech:", err);
+      }
+    },
+    [playFromBlob]
+  );
 
   const sendMessage = useCallback(
     async (text) => {
@@ -47,17 +81,17 @@ export default function App() {
           ...prev,
           { role: "assistant", content: data.reply },
         ]);
-        speak(data.reply);
+        setIsThinking(false);
+        speakReply(data.reply);
       } catch (err) {
         console.error(err);
         setErrorMsg(
           "D.A.R.W.I.N. couldn't respond. Check that the server is running."
         );
-      } finally {
         setIsThinking(false);
       }
     },
-    [sessionId]
+    [sessionId, speakReply]
   );
 
   const handleVoiceResult = useCallback(
@@ -67,15 +101,17 @@ export default function App() {
     [sendMessage]
   );
 
-  const {
-    isListening,
-    isSpeaking,
-    isSupported,
-    startListening,
-    stopListening,
-    speak,
-    stopSpeaking,
-  } = useVoice({ onResult: handleVoiceResult });
+  const { isListening, isSupported, startListening, stopListening } =
+    useVoice({ onResult: handleVoiceResult });
+
+  // Single source of truth for which visual state the orb should show.
+  // Priority: speaking > thinking > listening > idle.
+  const darwinState = useMemo(() => {
+    if (isSpeaking) return "speaking";
+    if (isThinking) return "thinking";
+    if (isListening) return "listening";
+    return "idle";
+  }, [isSpeaking, isThinking, isListening]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -83,7 +119,7 @@ export default function App() {
   };
 
   const handleMicClick = () => {
-    if (isSpeaking) stopSpeaking();
+    if (isSpeaking) stopPlayback();
     if (isListening) {
       stopListening();
     } else {
@@ -101,11 +137,12 @@ export default function App() {
         </span>
       </header>
 
+      <DarwinOrb state={darwinState} level={audioLevel} />
+      <p className="orb-state-label">{darwinState}</p>
+
       <main className="chat-window">
         {messages.length === 0 && (
-          <p className="empty-state">
-            Say something or type below to begin.
-          </p>
+          <p className="empty-state">Say something or type below to begin.</p>
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`message ${msg.role}`}>
@@ -125,6 +162,7 @@ export default function App() {
       </main>
 
       {errorMsg && <div className="error-banner">{errorMsg}</div>}
+      {playbackError && <div className="error-banner">{playbackError}</div>}
 
       <form className="input-row" onSubmit={handleSubmit}>
         <button

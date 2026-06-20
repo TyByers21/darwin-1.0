@@ -187,3 +187,153 @@ body {
   text-align: center;
   margin-top: 10px;
 }
+
+/* ===================== D.A.R.W.I.N. ORB ===================== */
+
+.darwin-orb-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 30px 0;
+}
+
+.darwin-orb {
+  width: 220px;
+  height: 220px;
+  filter: drop-shadow(0 0 18px rgba(79, 209, 255, 0.5));
+}
+
+.orb-core {
+  transform-origin: 150px 150px;
+}
+
+.orb-halo {
+  transform-origin: 150px 150px;
+}
+
+.orb-ring {
+  transform-origin: 150px 150px;
+}
+
+.orb-swirl {
+  transform-origin: 150px 150px;
+}
+
+/* ---- IDLE: slow organic breathing ---- */
+.darwin-orb--idle .orb-core,
+.darwin-orb--idle .orb-halo {
+  animation: orb-breathe 4s ease-in-out infinite;
+}
+
+.darwin-orb--idle .orb-swirl {
+  animation: orb-swirl-slow 12s linear infinite;
+}
+
+.darwin-orb--idle .orb-ring {
+  animation: orb-ring-fade 4s ease-in-out infinite;
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(0.96); opacity: 0.92; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes orb-swirl-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orb-ring-fade {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.5; }
+}
+
+/* ---- LISTENING: tighter, brighter, quicker pulse ---- */
+.darwin-orb--listening .orb-core,
+.darwin-orb--listening .orb-halo {
+  animation: orb-listen-pulse 1.1s ease-in-out infinite;
+}
+
+.darwin-orb--listening .orb-swirl {
+  animation: orb-swirl-slow 5s linear infinite;
+}
+
+.darwin-orb--listening .orb-ring {
+  animation: orb-ring-bright 1.1s ease-in-out infinite;
+  stroke: #8be9ff;
+}
+
+.darwin-orb--listening {
+  filter: drop-shadow(0 0 28px rgba(79, 209, 255, 0.8));
+}
+
+@keyframes orb-listen-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+@keyframes orb-ring-bright {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.85; }
+}
+
+/* ---- THINKING: faster, more chaotic inner motion ---- */
+.darwin-orb--thinking .orb-core {
+  animation: orb-think-flicker 0.9s ease-in-out infinite;
+}
+
+.darwin-orb--thinking .orb-swirl {
+  animation: orb-swirl-fast 1.8s linear infinite;
+  opacity: 0.85;
+}
+
+.darwin-orb--thinking .orb-halo {
+  animation: orb-think-flicker 1.3s ease-in-out infinite;
+}
+
+.darwin-orb--thinking .orb-ring {
+  stroke: #ffd24f;
+  opacity: 0.5;
+}
+
+@keyframes orb-think-flicker {
+  0%, 100% { transform: scale(0.98); }
+  30% { transform: scale(1.06); }
+  60% { transform: scale(0.94); }
+}
+
+@keyframes orb-swirl-fast {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+/* ---- SPEAKING: scale/glow driven by real audio amplitude via CSS vars ---- */
+.darwin-orb--speaking .orb-core,
+.darwin-orb--speaking .orb-halo {
+  transform: scale(var(--speak-scale, 1));
+  transition: transform 80ms linear;
+}
+
+.darwin-orb--speaking {
+  filter: drop-shadow(0 0 var(--speak-glow, 20px) rgba(79, 209, 255, 0.9));
+  transition: filter 80ms linear;
+}
+
+.darwin-orb--speaking .orb-swirl {
+  animation: orb-swirl-slow 3s linear infinite;
+}
+
+.darwin-orb--speaking .orb-ring {
+  stroke: #aef0ff;
+  opacity: 0.65;
+}
+
+.orb-state-label {
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #5a8aa8;
+  margin-top: -10px;
+  margin-bottom: 10px;
+}
